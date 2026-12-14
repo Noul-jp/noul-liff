@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>noul. キャンペーン</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root { --ink:#111; --sub:#666; --line:#e5e5e5; --bg:#fff; --soft:#f6f6f6; --ok:#0a7d32; --ng:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--bg); -webkit-text-size-adjust:100%; }
+  header { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; z-index:5; }
+  header img { height:22px; }
+  header nav a { font-size:12px; color:var(--sub); text-decoration:none; margin-left:12px; }
+  header nav a.on { color:var(--ink); font-weight:700; }
+  main { padding:20px 16px 48px; max-width:560px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .lead { color:var(--sub); font-size:13px; margin:0 0 20px; line-height:1.6; }
+  label.f { display:block; font-size:13px; font-weight:700; margin:18px 0 6px; }
+  label.f small { font-weight:400; color:var(--sub); margin-left:4px; }
+  input[type=text], input[type=email], input[type=tel], input[type=url], input[type=number], input[type=date] {
+    width:100%; font-size:16px; padding:12px; border:1px solid #ccc; border-radius:10px; background:#fff; color:var(--ink); }
+  input:focus { outline:2px solid var(--ink); border-color:var(--ink); }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .btn { display:block; width:100%; margin-top:24px; padding:15px; font-size:16px; font-weight:700; border:0; border-radius:12px; background:var(--ink); color:#fff; text-align:center; text-decoration:none; cursor:pointer; }
+  .btn.sub { background:#fff; color:var(--ink); border:1px solid var(--ink); margin-top:12px; }
+  .btn:disabled { opacity:.4; }
+  .btn.mini { display:inline-block; width:auto; margin:0; padding:8px 12px; font-size:13px; border-radius:8px; }
+  .card { border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; background:#fff; }
+  .pick { display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
+  .pick input { margin-top:4px; width:20px; height:20px; accent-color:var(--ink); }
+  .card.sel { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .brand { font-size:12px; color:var(--sub); }
+  .prod { font-size:16px; font-weight:700; margin:2px 0 4px; }
+  .tag { display:inline-block; font-size:11px; padding:3px 8px; border-radius:999px; background:var(--soft); margin:2px 4px 2px 0; }
+  .tag.dark { background:var(--ink); color:#fff; }
+  .note { font-size:13px; white-space:pre-wrap; background:var(--soft); border-radius:10px; padding:10px; margin-top:10px; }
+  .msg { border-radius:12px; padding:14px; margin:16px 0; font-size:14px; line-height:1.6; }
+  .msg.ok { background:#eaf6ee; color:var(--ok); } .msg.ng { background:#fdecea; color:var(--ng); } .msg.info { background:var(--soft); }
+  .check { display:flex; gap:10px; align-items:flex-start; font-size:14px; margin-top:20px; line-height:1.5; }
+  .check input { width:20px; height:20px; margin-top:2px; accent-color:var(--ink); flex:none; }
+  .radio { display:flex; gap:8px; } .radio label { flex:1; border:1px solid #ccc; border-radius:10px; padding:11px; text-align:center; font-size:14px; }
+  .radio input { display:none; } .radio input:checked + span { font-weight:700; } .radio label:has(input:checked) { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .guide img { width:100%; border-radius:10px; margin-top:8px; border:1px solid var(--line); }
+  .kv { font-size:13px; color:var(--sub); margin-top:6px; } .kv b { color:var(--ink); font-weight:600; }
+  .center { text-align:center; padding:60px 0; color:var(--sub); font-size:14px; }
+  .spin { width:28px; height:28px; border:3px solid var(--line); border-top-color:var(--ink); border-radius:50%; margin:0 auto 12px; animation:sp 0.8s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  a.link { color:var(--ink); word-break:break-all; }
+  .hint { font-size:12px; color:var(--sub); margin-top:6px; }
+  .pi { display:flex; gap:12px; align-items:flex-start; } .pi .body { flex:1; min-width:0; }
+  .thumb { width:72px; height:72px; flex:none; border-radius:10px; object-fit:cover; background:var(--soft); border:1px solid var(--line); }
+  .plink { display:inline-block; margin-top:8px; font-size:13px; color:var(--ink); text-decoration:underline; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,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" alt="noul.">
+  <nav id="nav"></nav>
+</header>
+<main id="app"><div class="center"><div class="spin"></div>読み込み中…</div></main>
+
+<script>
+/* ===== 設定 ===== */
+var LIFF_ID = '2013165341-dQtUF0UW';
+var API = 'https://script.google.com/macros/s/AKfycbxG5SRH_Ti9G6tfaLMKrwVIq8WjYsdP4joHi1bNLwKU4813s9Bzna0RwdgYfs1SKdeaZA/exec';
+
+var PAGES = { apply: 'キャンペーンに応募', address: '住所の入力', post: '投稿URLを提出', mypage: 'マイページ' };
+var app = document.getElementById('app');
+var DATA = null, PAGE = 'mypage';
+
+/* ===== 共通 ===== */
+function el(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(function (k) {
+    if (k === 'text') e.textContent = attrs[k];
+    else if (k === 'html') e.innerHTML = attrs[k];
+    else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  });
+  (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+function openUrl(u) { try { if (liff.isInClient()) return liff.openWindow({ url: u, external: true }); } catch (e) {} window.open(u, '_blank'); }
+function prodBlock(c, extra) {
+  var body = el('div', { class: 'body' }, [el('div', { class: 'brand', text: c.brand }), el('div', { class: 'prod', text: c.product })].concat(extra || []));
+  if (c.url) body.appendChild(el('div', null, [el('a', { class: 'plink', text: '商品ページを見る ↗', onclick: function (e) { e.preventDefault(); e.stopPropagation(); openUrl(c.url); } })]));
+  var img = c.img ? el('img', { class: 'thumb', src: c.img, alt: '', loading: 'lazy', onerror: function () { this.style.display = 'none'; } }) : null;
+  return el('div', { class: 'pi' }, [img, body]);
+}
+function render(nodes) { app.innerHTML = ''; nodes.forEach(function (n) { if (n) app.appendChild(n); }); window.scrollTo(0, 0); }
+function loading(t) { render([el('div', { class: 'center' }, [el('div', { class: 'spin' }), t || '読み込み中…'])]); }
+function msg(type, text) { return el('div', { class: 'msg ' + type, text: text }); }
+function field(label, input, sub) { return el('div', null, [el('label', { class: 'f' }, [label, sub ? el('small', { text: sub }) : null]), input]); }
+function inp(id, type, val, ph, extra) { var a = { id: id, type: type || 'text', value: val == null ? '' : val }; if (ph) a.placeholder = ph; Object.keys(extra || {}).forEach(function (k) { a[k] = extra[k]; }); return el('input', a); }
+function v(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
+function go(p) { PAGE = p; drawNav(); draw(); history.replaceState(null, '', '?page=' + p); }
+function drawNav() {
+  var n = document.getElementById('nav'); n.innerHTML = '';
+  ['apply', 'mypage'].forEach(function (p) { n.appendChild(el('a', { href: '#', class: PAGE === p ? 'on' : '', text: p === 'apply' ? '応募' : 'マイページ', onclick: function (e) { e.preventDefault(); go(p); } })); });
+}
+
+async function api(action, data) {
+  var token = liff.getIDToken();
+  var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, idToken: token, data: data || {} }) });
+  var j = await res.json();
+  if (j && j.error) {
+    if (/再度/.test(j.error) && liff.isInClient()) { liff.logout(); liff.login({ redirectUri: location.href }); }
+    throw new Error(j.error);
+  }
+  return j;
+}
+async function reload() { DATA = await api('me'); }
+
+/* ===== ページ ===== */
+function draw() {
+  if (PAGE === 'apply') return pageApply();
+  if (PAGE === 'address') return pageAddress();
+  if (PAGE === 'post') return pagePost();
+  return pageMy();
+}
+
+function pageApply() {
+  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null;
+  var out = [el('h1', { text: 'キャンペーンに応募' }), el('p', { class: 'lead', text: '応募したいキャンペーンを1つ選び、アカウント情報を入力してください。審査結果はLINEでお知らせします。' })];
+  if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['当選したキャンペーンがあります。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
+  if (!list.length) { out.push(msg('info', '現在応募できるキャンペーンはありません。新しい募集はLINEでお知らせします。')); return render(out); }
+  var cards = list.map(function (c) {
+    var r = el('input', { type: 'radio', name: 'cp', value: c.id });
+    var card = el('label', { class: 'card pick' }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock(c, [
+      el('span', { class: 'tag dark', text: c.platform }), el('span', { class: 'tag', text: '残り ' + c.left + '名' })])])]);
+    r.addEventListener('change', function () { chosen = c.id; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); });
+    return card;
+  });
+  out = out.concat(cards);
+  out.push(field('Instagram ID', inp('ig', 'text', p.ig, '例：noul_jp', { autocapitalize: 'off', autocomplete: 'off' }), '@なしでOK'));
+  out.push(field('表示名（アカウント名）', inp('snsName', 'text', p.snsName, '例：アユミ'), 'プロフィールに表示される名前'));
+  out.push(field('フォロワー数', inp('follower', 'number', p.follower, '例：3200', { inputmode: 'numeric' })));
+  out.push(field('メールアドレス', inp('email', 'email', p.email, 'example@mail.com'), '任意'));
+  var box = el('div'), btn = el('button', { class: 'btn', text: '応募する' });
+  btn.addEventListener('click', async function () {
+    box.innerHTML = '';
+    if (!chosen) return box.appendChild(msg('ng', 'キャンペーンを選択してください。'));
+    if (!v('ig')) return box.appendChild(msg('ng', 'Instagram IDを入力してください。'));
+    if (!v('snsName')) return box.appendChild(msg('ng', '表示名を入力してください。'));
+    btn.disabled = true; btn.textContent = '送信中…';
+    try {
+      var r = await api('신청', { campaignId: chosen, ig: v('ig').replace(/^@/, ''), snsName: v('snsName'), follower: v('follower'), email: v('email') });
+      await reload();
+      var res = [el('h1', { text: r.ok ? '応募を受け付けました' : 'ご応募いただけません' }), msg(r.ok ? 'ok' : 'ng', r.message || '')];
+      if (r.next === 'address' || DATA.needAddress) res.push(el('button', { class: 'btn', text: '住所を入力する', onclick: function () { go('address'); } }));
+      res.push(el('button', { class: 'btn sub', text: 'マイページを見る', onclick: function () { go('mypage'); } }));
+      render(res);
+    } catch (e) { btn.disabled = false; btn.textContent = '応募する'; box.appendChild(msg('ng', e.message || 'エラーが発生しました。')); }
+  });
+  out.push(box, btn);
+  render(out);
+}
+
+function pageAddress() {
+  var p = DATA.profile;
+  var out = [el('h1', { text: '住所の入力' }), el('p', { class: 'lead', text: '商品の発送先を入力してください。前回の住所が表示されている場合は、内容をご確認のうえ送信してください。' })];
+  if (!p) { out.push(msg('info', '先にキャンペーンへご応募ください。'), el('button', { class: 'btn', text: '応募ページへ', onclick: function () { go('apply'); } })); return render(out); }
+  if (!DATA.needAddress) out.push(msg('info', '現在、住所の入力が必要なキャンペーンはありません。住所の変更のみ保存できます。'));
+  else if (p.addr) out.push(msg('ok', '前回の住所を表示しています。変更がなければそのまま送信してください。'));
+  out.push(field('お名前', inp('name', 'text', p.name, '山田 花子', { autocomplete: 'name' })));
+  out.push(field('ふりがな', inp('kana', 'text', p.kana, 'やまだ はなこ')));
+  var zip = inp('zip', 'tel', p.zip, '1000001', { inputmode: 'numeric', autocomplete: 'postal-code' });
+  var zbtn = el('button', { class: 'btn mini sub', text: '住所検索', type: 'button' });
+  out.push(field('郵便番号', el('div', { class: 'row' }, [zip, el('div', { style: 'flex:none' }, [zbtn])]), 'ハイフンなし'));
+  out.push(field('住所', inp('addr', 'text', p.addr, '東京都〇〇区〇〇 1-2-3 〇〇マンション101', { autocomplete: 'street-address' }), '建物名・部屋番号まで'));
+  out.push(field('電話番号', inp('tel', 'tel', p.tel, '09012345678', { autocomplete: 'tel' })));
+  zbtn.addEventListener('click', function () { lookupZip(v('zip')); });
+  out.push(el('label', { class: 'f', text: '投稿の二次利用（ブランドの広告・SNSでの紹介）' }));
+  out.push(el('div', { class: 'radio' }, [
+    el('label', null, [el('input', { type: 'radio', name: 'reuse', value: 'OK', checked: 'checked' }), el('span', { text: 'OK' })]),
+    el('label', null, [el('input', { type: 'radio', name: 'reuse', value: 'NG' }), el('span', { text: 'NG' })])]));
+  var consent = el('input', { type: 'checkbox', id: 'consent' });
+  var pol = DATA.privacyUrl ? el('a', { href: DATA.privacyUrl, class: 'link', target: '_blank', text: '個人情報の取り扱い' }) : '個人情報の取り扱い';
+  out.push(el('label', { class: 'check' }, [consent, el('span', null, [pol, 'に同意し、商品発送のために上記情報を提供します。'])]));
+  var box = el('div'), btn = el('button', { class: 'btn', text: '送信する' });
+  btn.addEventListener('click', async function () {
+    box.innerHTML = '';
+    var need = [['name', 'お名前'], ['kana', 'ふりがな'], ['zip', '郵便番号'], ['addr', '住所'], ['tel', '電話番号']].filter(function (x) { return !v(x[0]); });
+    if (need.length) return box.appendChild(msg('ng', need.map(function (x) { return x[1]; }).join('・') + 'を入力してください。'));
+    if (!/^\d{3}-?\d{4}$/.test(v('zip'))) return box.appendChild(msg('ng', '郵便番号は7桁で入力してください。'));
+    if (!consent.checked) return box.appendChild(msg('ng', '個人情報の取り扱いへの同意が必要です。'));
+    var zp = v('zip').replace(/\D/g, ''); zp = zp.slice(0, 3) + '-' + zp.slice(3);
+    btn.disabled = true; btn.textContent = '送信中…';
+    try {
+      var reuse = document.querySelector('input[name=reuse]:checked').value === 'OK';
+      var r = await api('주소', { name: v('name'), kana: v('kana'), zip: zp, addr: v('addr'), tel: v('tel'), reuse: reuse, consent: true });
+      await reload();
+      render([el('h1', { text: r.ok ? '送信しました' : '送信できませんでした' }), msg(r.ok ? 'ok' : 'ng', r.message || ''), el('button', { class: 'btn', text: 'マイページを見る', onclick: function () { go('mypage'); } })]);
+    } catch (e) { btn.disabled = false; btn.textContent = '送信する'; box.appendChild(msg('ng', e.message || 'エラーが発生しました。')); }
+  });
+  out.push(box, btn);
+  render(out);
+}
+
+function lookupZip(z) {
+  z = String(z).replace(/\D/g, ''); if (z.length !== 7) return;
+  var cb = 'zipcb' + Date.now();
+  window[cb] = function (r) {
+    try { if (r && r.results && r.results[0]) { var a = r.results[0]; var e = document.getElementById('addr'); if (e && !e.value) e.value = a.address1 + a.address2 + a.address3; else if (e) e.value = a.address1 + a.address2 + a.address3 + ' '; e.focus(); } } finally { delete window[cb]; s.remove(); }
+  };
+  var s = document.createElement('script'); s.src = 'https://zipcloud.ibsnet.co.jp/api/search?zipcode=' + z + '&callback=' + cb; document.body.appendChild(s);
+}
+
+function pagePost() {
+  var list = (DATA.mine || []).filter(function (m) { return m.canPost; }), chosen = list.length === 1 ? list[0].campaignId : null;
+  var out = [el('h1', { text: '投稿URLを提出' }), el('p', { class: 'lead', text: '投稿が完了したら、投稿のURLを提出してください。' })];
+  if (!list.length) { out.push(msg('info', '現在、URLを提出できるキャンペーンはありません。'), el('button', { class: 'btn sub', text: 'マイページを見る', onclick: function () { go('mypage'); } })); return render(out); }
+  var cards = list.map(function (m) {
+    var r = el('input', { type: 'radio', name: 'cp', value: m.campaignId }); if (chosen === m.campaignId) r.checked = true;
+    var card = el('label', { class: 'card pick' + (chosen === m.campaignId ? ' sel' : '') }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock({ brand: m.brand, product: m.product, img: m.img }, [
+      el('span', { class: 'tag dark', text: m.platform }), m.deadline ? el('span', { class: 'tag', text: '期限 ' + m.deadline }) : null])])]);
+    r.addEventListener('change', function () { chosen = m.campaignId; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); });
+    return card;
+  });
+  out = out.concat(cards);
+  out.push(field('投稿URL', inp('url', 'url', '', 'https://www.instagram.com/p/…', { autocapitalize: 'off' })));
+  out.push(el('div', { class: 'hint', text: 'Instagram・TikTok・X・YouTubeのURLに対応しています。' }));
+  out.push(field('投稿日', inp('postedAt', 'date', new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10))));
+  var box = el('div'), btn = el('button', { class: 'btn', text: '提出する' });
+  btn.addEventListener('click', async function () {
+    box.innerHTML = '';
+    if (!chosen) return box.appendChild(msg('ng', 'キャンペーンを選択してください。'));
+    if (!/^https?:\/\/(www\.)?(instagram\.com|tiktok\.com|x\.com|twitter\.com|youtube\.com|youtu\.be)\//i.test(v('url'))) return box.appendChild(msg('ng', '投稿URLの形式を確認してください。'));
+    btn.disabled = true; btn.textContent = '送信中…';
+    try {
+      var r = await api('링크', { campaignId: chosen, url: v('url'), postedAt: v('postedAt') });
+      await reload();
+      render([el('h1', { text: r.ok ? '提出しました' : '提出できませんでした' }), msg(r.ok ? 'ok' : 'ng', r.message || ''), el('button', { class: 'btn', text: 'マイページを見る', onclick: function () { go('mypage'); } })]);
+    } catch (e) { btn.disabled = false; btn.textContent = '提出する'; box.appendChild(msg('ng', e.message || 'エラーが発生しました。')); }
+  });
+  out.push(box, btn);
+  render(out);
+}
+
+function pageMy() {
+  var p = DATA.profile, mine = DATA.mine || [];
+  var out = [el('h1', { text: 'マイページ' })];
+  if (p) out.push(el('p', { class: 'lead', text: '@' + (p.ig || '') + (p.snsName ? '（' + p.snsName + '）' : '') }));
+  if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['住所の入力をお待ちしています。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
+  if (!mine.length) out.push(msg('info', '参加中のキャンペーンはありません。'));
+  mine.forEach(function (m) {
+    var kids = [prodBlock(m, [el('span', { class: 'tag dark', text: m.platform }), el('span', { class: 'tag', text: m.step })])];
+    if (m.deadline) kids.push(el('div', { class: 'kv' }, ['投稿期限：', el('b', { text: m.deadline })]));
+    if (m.link) kids.push(el('div', { class: 'kv' }, ['投稿URL：', el('a', { href: m.link, class: 'link', target: '_blank', text: m.link })]));
+    if (m.note) kids.push(el('div', { class: 'note', text: '【必須記載・ハッシュタグ】\n' + m.note }));
+    if (m.guide && m.guide.length) kids.push(el('div', { class: 'guide' }, [el('div', { class: 'kv', text: 'ガイドライン' })].concat(m.guide.map(function (u) { return el('img', { src: u, alt: 'guideline', loading: 'lazy' }); }))));
+    if (m.canPost && !m.link) kids.push(el('button', { class: 'btn mini', style: 'margin-top:12px', text: '投稿URLを提出', onclick: function () { go('post'); } }));
+    out.push(el('div', { class: 'card' }, kids));
+  });
+  out.push(el('button', { class: 'btn sub', text: '新しいキャンペーンに応募', onclick: function () { go('apply'); } }));
+  render(out);
+}
+
+/* ===== 起動 ===== */
+(async function () {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    var q = new URLSearchParams(location.search).get('page');
+    PAGE = PAGES[q] ? q : 'mypage';
+    drawNav();
+    try {
+      var fr = await liff.getFriendship();
+      if (fr && !fr.friendFlag) { render([el('h1', { text: '友だち追加をお願いします' }), msg('info', 'noul.公式アカウントを友だち追加すると、審査結果や発送のお知らせをLINEで受け取れます。友だち追加後、もう一度開いてください。')]); return; }
+    } catch (e) {}
+    await reload();
+    draw();
+  } catch (e) {
+    render([el('h1', { text: 'エラー' }), msg('ng', (e && e.message) || '読み込みに失敗しました。LINEアプリから開き直してください。'), el('button', { class: 'btn', text: '再読み込み', onclick: function () { location.reload(); } })]);
+  }
+})();
+</script>
+</body>
+</html>
