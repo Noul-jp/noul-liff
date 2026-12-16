@@ -50,6 +50,18 @@
   .hint { font-size:12px; color:var(--sub); margin-top:6px; }
   .pi { display:flex; gap:12px; align-items:flex-start; } .pi .body { flex:1; min-width:0; }
   .thumb { width:72px; height:72px; flex:none; border-radius:10px; object-fit:cover; background:var(--soft); border:1px solid var(--line); }
+  .igcard { display:flex; gap:12px; align-items:center; border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:12px; background:#fafafa; }
+  .igcard.col { flex-direction:column; align-items:flex-start; gap:4px; }
+  .igcard.done { border-color:var(--ok); background:#eaf6ee; }
+  .av { width:56px; height:56px; border-radius:50%; object-fit:cover; background:#ddd; flex:none; }
+  .nm { font-weight:700; font-size:16px; } .nm.big { font-size:20px; word-break:break-all; }
+  .sub { font-size:13px; color:var(--sub); } .bio { font-size:13px; margin-top:4px; white-space:pre-wrap; }
+  .btn.green { background:#10b981; margin-top:12px; }
+  .cancel { font-size:13px; color:var(--sub); text-decoration:underline; cursor:pointer; }
+  .center-s { text-align:center; margin-top:10px; }
+  .spin.sm { width:18px; height:18px; border-width:2px; margin:0 8px 0 0; display:inline-block; vertical-align:middle; }
+  .card.dis { opacity:.45; pointer-events:none; }
+  input[readonly] { background:var(--soft); color:var(--sub); }
   .plink { display:inline-block; margin-top:8px; font-size:13px; color:var(--ink); text-decoration:underline; cursor:pointer; }
 </style>
 </head>
@@ -65,7 +77,7 @@
 var LIFF_ID = '2013165341-dQtUF0UW';
 var API = 'https://script.google.com/macros/s/AKfycbxG5SRH_Ti9G6tfaLMKrwVIq8WjYsdP4joHi1bNLwKU4813s9Bzna0RwdgYfs1SKdeaZA/exec';
 
-var PAGES = { apply: 'キャンペーンに応募', address: '住所の入力', post: '投稿URLを提出', mypage: 'マイページ' };
+var PAGES = { apply: 'キャンペーンに応募', address: '住所の入力', post: '投稿URLを提出', mypage: 'マイページ', edit: '登録情報の修正' };
 var app = document.getElementById('app');
 var DATA = null, PAGE = 'mypage';
 
@@ -87,6 +99,50 @@ function prodBlock(c, extra) {
   if (c.url) body.appendChild(el('div', null, [el('a', { class: 'plink', text: '商品ページを見る ↗', onclick: function (e) { e.preventDefault(); e.stopPropagation(); openUrl(c.url); } })]));
   var img = c.img ? el('img', { class: 'thumb', src: c.img, alt: '', loading: 'lazy', onerror: function () { this.style.display = 'none'; } }) : null;
   return el('div', { class: 'pi' }, [img, body]);
+}
+function fmtNum(n) { n = Number(n); if (!isFinite(n)) return ''; return n >= 10000 ? (Math.round(n / 1000) / 10) + '万' : n.toLocaleString('ja-JP'); }
+function igWidget(initial, onChange) {
+  var state = { verified: false, username: '', mode: '', data: null }, timer = null, seq = 0;
+  var input = inp('ig', 'text', initial || '', '例：noul_jp', { autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  var box = el('div');
+  function norm(v) { v = String(v || '').trim(); var m = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i); if (m) v = m[1]; return v.replace(/^@/, '').toLowerCase(); }
+  function valid(u) { return /^[a-z0-9._]{1,30}$/.test(u) && !/^\.|\.$|\.\./.test(u); }
+  function set(v) { state = v; if (onChange) onChange(state); }
+  function onInput() {
+    var raw = input.value, u = norm(raw); if (u !== raw && /instagram\.com|@|[A-Z]/.test(raw)) input.value = u;
+    set({ verified: false, username: u, mode: '', data: null }); box.innerHTML = ''; clearTimeout(timer); seq++;
+    if (!u) return;
+    if (!valid(u)) { box.appendChild(msg('ng', 'IDの形式が正しくありません（半角英数字・「.」「_」のみ、30文字以内）')); return; }
+    timer = setTimeout(lookup, 700);
+  }
+  async function lookup() {
+    var u = state.username, my = ++seq; box.innerHTML = '';
+    box.appendChild(el('div', { class: 'igcard' }, [el('span', { class: 'spin sm' }), el('span', { class: 'sub', text: '確認中…' })]));
+    var r = null; try { r = (await api('ig', { username: u })).ig; } catch (e) {}
+    if (my !== seq) return; show(r && r.found ? r : null);
+  }
+  function show(r) {
+    box.innerHTML = '';
+    var body = r ? el('div', { style: 'min-width:0' }, [el('div', { class: 'nm', text: r.name || r.username }),
+          el('div', { class: 'sub', text: '@' + r.username + '　フォロワー ' + fmtNum(r.followers) }), r.bio ? el('div', { class: 'bio', text: r.bio }) : null]) : null;
+    var card = r ? el('div', { class: 'igcard' }, [
+        r.pic ? el('img', { class: 'av', src: r.pic, alt: '', onerror: function () { this.style.visibility = 'hidden'; } }) : el('div', { class: 'av' }), body])
+      : el('div', { class: 'igcard col' }, [el('div', { class: 'sub', text: '入力したID' }), el('div', { class: 'nm big', text: '@' + state.username }),
+          el('div', { class: 'sub', text: 'お間違いないかご確認ください。' }),
+          el('a', { class: 'plink', text: 'Instagramで確認する ↗', onclick: function (e) { e.preventDefault(); openUrl('https://www.instagram.com/' + state.username + '/'); } })]);
+    var ok = el('button', { class: 'btn green', type: 'button', text: '✓ 確認済にする' });
+    var cancel = el('a', { class: 'cancel', text: '変更をキャンセル' });
+    ok.addEventListener('click', function () {
+      input.readOnly = true; card.classList.add('done'); ok.remove(); cancel.textContent = 'IDを変更する';
+      (body || card).appendChild(el('div', { class: 'sub', style: 'color:var(--ok);font-weight:700;margin-top:4px', text: '✓ 確認済み' }));
+      set({ verified: true, username: state.username, mode: r ? 'api' : 'self', data: r });
+    });
+    cancel.addEventListener('click', function (e) { e.preventDefault(); input.readOnly = false; input.value = ''; box.innerHTML = ''; set({ verified: false, username: '', mode: '', data: null }); input.focus(); });
+    box.appendChild(card); box.appendChild(ok); box.appendChild(el('div', { class: 'center-s' }, [cancel]));
+  }
+  input.addEventListener('input', onInput);
+  if (initial) setTimeout(onInput, 0);
+  return { node: el('div', null, [input, el('div', { class: 'hint', text: '※ ユーザーIDのみ。URLを貼り付けても自動でIDに変換されます' }), box]), get: function () { return state; } };
 }
 function render(nodes) { app.innerHTML = ''; nodes.forEach(function (n) { if (n) app.appendChild(n); }); window.scrollTo(0, 0); }
 function loading(t) { render([el('div', { class: 'center' }, [el('div', { class: 'spin' }), t || '読み込み中…'])]); }
@@ -117,35 +173,43 @@ function draw() {
   if (PAGE === 'apply') return pageApply();
   if (PAGE === 'address') return pageAddress();
   if (PAGE === 'post') return pagePost();
+  if (PAGE === 'edit') return pageEdit();
   return pageMy();
 }
 
 function pageApply() {
-  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null;
-  var out = [el('h1', { text: 'キャンペーンに応募' }), el('p', { class: 'lead', text: '応募したいキャンペーンを1つ選び、アカウント情報を入力してください。審査結果はLINEでお知らせします。' })];
+  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null, blocked = DATA.block;
+  var out = [el('h1', { text: 'キャンペーンに応募' }), el('p', { class: 'lead', text: '応募したいキャンペーンを1つ選び、アカウント情報を入力してください。追加のご案内がある場合は、LINEにてお知らせいたします。' })];
+  if (blocked) out.push(el('div', { class: 'msg ng' }, [blocked.ja, el('br'), el('a', { href: '#', class: 'link', text: '→ マイページで確認する', onclick: function (e) { e.preventDefault(); go('mypage'); } })]));
   if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['当選したキャンペーンがあります。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
   if (!list.length) { out.push(msg('info', '現在応募できるキャンペーンはありません。新しい募集はLINEでお知らせします。')); return render(out); }
   var cards = list.map(function (c) {
-    var r = el('input', { type: 'radio', name: 'cp', value: c.id });
-    var card = el('label', { class: 'card pick' }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock(c, [
-      el('span', { class: 'tag dark', text: c.platform }), el('span', { class: 'tag', text: '残り ' + c.left + '名' })])])]);
+    var r = el('input', { type: 'radio', name: 'cp', value: c.id }); if (blocked) r.disabled = true;
+    var card = el('label', { class: 'card pick' + (blocked ? ' dis' : '') }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock(c, [
+      el('span', { class: 'tag dark', text: c.platform }), el('span', { class: 'tag', text: c.limited || '数量限定' })])])]);
     r.addEventListener('change', function () { chosen = c.id; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); });
     return card;
   });
   out = out.concat(cards);
-  out.push(field('Instagram ID', inp('ig', 'text', p.ig, '例：noul_jp', { autocapitalize: 'off', autocomplete: 'off' }), '@なしでOK'));
+  if (blocked) return render(out);
+  var fol = inp('follower', 'number', p.follower, '例：3200', { inputmode: 'numeric' });
+  var ig = igWidget(p.ig, function (st) {
+    if (st.verified && st.mode === 'api' && st.data && st.data.followers != null) { fol.value = st.data.followers; fol.readOnly = true; if (!v('snsName') && st.data.name) document.getElementById('snsName').value = st.data.name; }
+    else fol.readOnly = false;
+  });
+  out.push(field('Instagram ID', ig.node, '@なしでOK'));
   out.push(field('表示名（アカウント名）', inp('snsName', 'text', p.snsName, '例：アユミ'), 'プロフィールに表示される名前'));
-  out.push(field('フォロワー数', inp('follower', 'number', p.follower, '例：3200', { inputmode: 'numeric' })));
+  out.push(field('フォロワー数', fol));
   out.push(field('メールアドレス', inp('email', 'email', p.email, 'example@mail.com'), '任意'));
   var box = el('div'), btn = el('button', { class: 'btn', text: '応募する' });
   btn.addEventListener('click', async function () {
-    box.innerHTML = '';
+    box.innerHTML = ''; var st = ig.get();
     if (!chosen) return box.appendChild(msg('ng', 'キャンペーンを選択してください。'));
-    if (!v('ig')) return box.appendChild(msg('ng', 'Instagram IDを入力してください。'));
+    if (!st.verified) return box.appendChild(msg('ng', 'Instagram IDを入力し、「確認済にする」を押してください。'));
     if (!v('snsName')) return box.appendChild(msg('ng', '表示名を入力してください。'));
     btn.disabled = true; btn.textContent = '送信中…';
     try {
-      var r = await api('신청', { campaignId: chosen, ig: v('ig').replace(/^@/, ''), snsName: v('snsName'), follower: v('follower'), email: v('email') });
+      var r = await api('신청', { campaignId: chosen, ig: st.username, verify: st.mode, snsName: v('snsName'), follower: v('follower'), email: v('email') });
       await reload();
       var res = [el('h1', { text: r.ok ? '応募を受け付けました' : 'ご応募いただけません' }), msg(r.ok ? 'ok' : 'ng', r.message || '')];
       if (r.next === 'address' || DATA.needAddress) res.push(el('button', { class: 'btn', text: '住所を入力する', onclick: function () { go('address'); } }));
@@ -154,6 +218,27 @@ function pageApply() {
     } catch (e) { btn.disabled = false; btn.textContent = '応募する'; box.appendChild(msg('ng', e.message || 'エラーが発生しました。')); }
   });
   out.push(box, btn);
+  render(out);
+}
+
+function pageEdit() {
+  var p = DATA.profile || {};
+  var out = [el('h1', { text: '登録情報の修正' }), el('p', { class: 'lead', text: 'Instagram IDや表示名を修正できます（審査中のキャンペーンのみ）。' })];
+  if (!p.canEdit) { out.push(msg('info', '審査が完了したキャンペーンがあるため、修正できません。変更が必要な場合はLINEでご連絡ください。'), el('button', { class: 'btn sub', text: 'マイページに戻る', onclick: function () { go('mypage'); } })); return render(out); }
+  var ig = igWidget(p.ig, null);
+  out.push(field('Instagram ID', ig.node), field('表示名（アカウント名）', inp('snsName', 'text', p.snsName, '例：アユミ')));
+  var box = el('div'), btn = el('button', { class: 'btn', text: '保存する' });
+  btn.addEventListener('click', async function () {
+    box.innerHTML = ''; var st = ig.get();
+    if (!st.verified) return box.appendChild(msg('ng', 'Instagram IDを入力し、「確認済にする」を押してください。'));
+    btn.disabled = true; btn.textContent = '送信中…';
+    try {
+      var r = await api('수정', { ig: st.username, verify: st.mode, snsName: v('snsName') });
+      await reload();
+      render([el('h1', { text: r.ok ? '修正しました' : '修正できませんでした' }), msg(r.ok ? 'ok' : 'ng', r.message || ''), el('button', { class: 'btn', text: 'マイページを見る', onclick: function () { go('mypage'); } })]);
+    } catch (e) { btn.disabled = false; btn.textContent = '保存する'; box.appendChild(msg('ng', e.message || 'エラーが発生しました。')); }
+  });
+  out.push(box, btn, el('button', { class: 'btn sub', text: 'キャンセル', onclick: function () { go('mypage'); } }));
   render(out);
 }
 
@@ -241,7 +326,9 @@ function pagePost() {
 function pageMy() {
   var p = DATA.profile, mine = DATA.mine || [];
   var out = [el('h1', { text: 'マイページ' })];
-  if (p) out.push(el('p', { class: 'lead', text: '@' + (p.ig || '') + (p.snsName ? '（' + p.snsName + '）' : '') }));
+  if (p) out.push(el('p', { class: 'lead' }, ['@' + (p.ig || '') + (p.snsName ? '（' + p.snsName + '）' : ''),
+    p.canEdit ? el('a', { href: '#', class: 'plink', style: 'margin-left:10px', text: '登録情報を修正', onclick: function (e) { e.preventDefault(); go('edit'); } }) : null]));
+  if (DATA.block) out.push(msg('ng', DATA.block.ja));
   if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['住所の入力をお待ちしています。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
   if (!mine.length) out.push(msg('info', '参加中のキャンペーンはありません。'));
   mine.forEach(function (m) {
