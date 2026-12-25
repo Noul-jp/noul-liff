@@ -295,7 +295,7 @@ function pageApply() {
     var r = el('input', { type: 'radio', name: 'cp', value: c.id }); if (blocked) r.disabled = true;
     var card = el('label', { class: 'card pick' + (blocked ? ' dis' : '') }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock(c, [
       el('span', { class: 'tag dark', text: c.platform }), el('span', { class: 'tag', text: c.limited || '数量限定' })])])]);
-    r.addEventListener('change', function () { chosen = c.id; chosenPaid = !!c.paid; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); if (ag) ag.setCampaign(c); buildAcct(c.platform); noteBox.style.display = c.paid ? '' : 'none'; });
+    r.addEventListener('change', function () { chosen = c.id; chosenPaid = !!c.paid; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); if (ag) ag.setCampaign(c); buildAcct(c.platform); noteBox.style.display = ''; });
     return card;
   });
   out = out.concat(cards);
@@ -329,7 +329,7 @@ function pageApply() {
     var miss = ag.missing(); if (miss.length) return box.appendChild(msg('ng', '「' + miss.join('」「') + '」をご確認のうえ、同意してください。'));
     btn.disabled = true; btn.textContent = '送信中…';
     try {
-      var r = await api('신청', { campaignId: chosen, ig: st.username, verify: st.mode, snsName: v('snsName'), follower: v('follower'), email: v('email'), agreed: ag.agreed(), checks: ag.checks(), reuse: ag.reuse() || undefined, note: chosenPaid ? v('note') : '' });
+      var r = await api('신청', { campaignId: chosen, ig: st.username, verify: st.mode, snsName: v('snsName'), follower: v('follower'), email: v('email'), agreed: ag.agreed(), checks: ag.checks(), reuse: ag.reuse() || undefined, note: v('note') });
       await reload();
       var res = [el('h1', { text: r.ok ? '応募を受け付けました' : 'ご応募いただけません' }), msg(r.ok ? 'ok' : 'ng', r.message || '')];
       if (r.next === 'address' || DATA.needAddress) res.push(el('button', { class: 'btn', text: '住所を入力する', onclick: function () { go('address'); } }));
