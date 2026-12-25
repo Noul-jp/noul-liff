@@ -11,7 +11,7 @@
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--bg); -webkit-text-size-adjust:100%; }
   header { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; z-index:5; }
   header img { height:22px; }
-  header nav a { font-size:12px; color:var(--sub); text-decoration:none; margin-left:12px; }
+  header nav a { font-size:16px; color:var(--sub); text-decoration:none; margin-left:18px; padding:6px 0; }
   header nav a.on { color:var(--ink); font-weight:700; }
   main { padding:20px 16px 48px; max-width:560px; margin:0 auto; }
   h1 { font-size:20px; margin:0 0 6px; }
@@ -80,6 +80,11 @@
   .seg { display:flex; gap:8px; margin:6px 0 4px; }
   .seg button { flex:1; border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px 0; font-size:14px; font-weight:600; cursor:pointer; }
   .seg button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .gtoggle { display:block; width:100%; margin-top:12px; padding:11px 0; border:1px solid var(--ink); background:#fff; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
+  .card.done { opacity:.55; }
+  .tag.gold { background:#f5e6c4; color:#7a5a12; font-weight:700; }
+  .tag.red { background:#fde2e2; color:#c0392b; }
+  .kv.over b { color:#c0392b; }
   .plink { display:inline-block; margin-top:8px; font-size:13px; color:var(--ink); text-decoration:underline; cursor:pointer; }
 </style>
 </head>
@@ -274,7 +279,8 @@ async function api(action, data) {
   }
   return j;
 }
-async function reload() { DATA = await api('me'); sessionStorage.removeItem('noul_relogin'); }
+var INVITE_CP = new URLSearchParams(location.search).get('cp') || '';
+async function reload() { DATA = await api('me', INVITE_CP ? { cp: INVITE_CP } : {}); sessionStorage.removeItem('noul_relogin'); }
 
 /* ===== ページ ===== */
 function draw() {
@@ -286,15 +292,21 @@ function draw() {
 }
 
 function pageApply() {
-  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null, chosenPaid = false, blocked = DATA.block;
+  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null, chosenPaid = false, blocked = DATA.block, inviteNote = null;
+  if (INVITE_CP) {
+    var inv = list.filter(function (c) { return c.id === INVITE_CP; });
+    if (inv.length) { list = inv; inviteNote = msg('info', 'ご招待キャンペーンです。ご招待いただいた方のみご応募いただけます。'); }
+    else inviteNote = msg('info', 'このご招待キャンペーンは、現在ご応募いただけません（募集終了・定員到達・応募済みなど）。');
+  }
   var out = [el('h1', { text: 'キャンペーンに応募' }), el('p', { class: 'lead', text: '応募したいキャンペーンを1つ選び、アカウント情報を入力してください。追加のご案内がある場合は、LINEにてお知らせいたします。' })];
+  if (inviteNote) out.push(inviteNote);
   if (blocked) out.push(el('div', { class: 'msg ng' }, [blocked.ja, el('br'), el('a', { href: '#', class: 'link', text: '→ マイページで確認する', onclick: function (e) { e.preventDefault(); go('mypage'); } })]));
   if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['当選したキャンペーンがあります。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
   if (!list.length) { out.push(msg('info', '現在応募できるキャンペーンはありません。新しい募集はLINEでお知らせします。')); return render(out); }
   var cards = list.map(function (c) {
     var r = el('input', { type: 'radio', name: 'cp', value: c.id }); if (blocked) r.disabled = true;
     var card = el('label', { class: 'card pick' + (blocked ? ' dis' : '') }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock(c, [
-      el('span', { class: 'tag dark', text: c.platform }), el('span', { class: 'tag', text: c.limited || '数量限定' })])])]);
+      el('span', { class: 'tag dark', text: c.platform }), c.invite ? el('span', { class: 'tag gold', text: '招待制' }) : null, el('span', { class: 'tag', text: c.limited || '数量限定' })])])]);
     r.addEventListener('change', function () { chosen = c.id; chosenPaid = !!c.paid; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); if (ag) ag.setCampaign(c); buildAcct(c.platform); noteBox.style.display = ''; });
     return card;
   });
@@ -339,7 +351,7 @@ function pageApply() {
   });
   out.push(box, btn);
   render(out);
-  if (list.length === 1) { var only = cards[0].querySelector('input'); only.checked = true; only.dispatchEvent(new Event('change')); }
+  if (list.length === 1 || (INVITE_CP && list.length && list[0].id === INVITE_CP)) { var only = cards[0].querySelector('input'); only.checked = true; only.dispatchEvent(new Event('change')); }
 }
 
 function pageEdit() {
@@ -462,14 +474,23 @@ function pageMy() {
   if (DATA.block) out.push(msg('ng', DATA.block.ja));
   if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['住所の入力をお待ちしています。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
   if (!mine.length) out.push(msg('info', '参加中のキャンペーンはありません。'));
-  mine.forEach(function (m) {
-    var kids = [prodBlock(m, [el('span', { class: 'tag dark', text: m.platform }), el('span', { class: 'tag', text: m.step })])];
-    if (m.deadline) kids.push(el('div', { class: 'kv' }, ['投稿期限：', el('b', { text: m.deadline })]));
+  var sorted = mine.slice().sort(function (x, y) { return (y.active ? 1 : 0) - (x.active ? 1 : 0); });
+  sorted.forEach(function (m) {
+    var tags = [el('span', { class: 'tag dark', text: m.platform }), el('span', { class: 'tag' + (m.overdue ? ' red' : ''), text: m.step })];
+    var kids = [prodBlock(m, tags)];
+    if (m.deadline) kids.push(el('div', { class: 'kv' + (m.overdue ? ' over' : '') }, ['投稿期限：', el('b', { text: m.deadline + (m.overdue ? '（期限切れ）' : '') })]));
     if (m.link) kids.push(el('div', { class: 'kv' }, ['投稿URL：', el('a', { href: m.link, class: 'link', target: '_blank', text: m.link })]));
-    if (m.note) kids.push(el('div', { class: 'note', text: '【必須記載・ハッシュタグ】\n' + m.note }));
-    if (m.guide && m.guide.length) kids.push(el('div', { class: 'guide' }, [el('div', { class: 'kv', text: 'ガイドライン' })].concat(m.guide.map(function (u) { return el('img', { src: u, alt: 'guideline', loading: 'lazy' }); }))));
-    if (m.canPost && !m.link) kids.push(el('button', { class: 'btn mini', style: 'margin-top:12px', text: '投稿URLを提出', onclick: function () { go('post'); } }));
-    out.push(el('div', { class: 'card' }, kids));
+    if (m.guideLocked) kids.push(el('div', { class: 'hint', style: 'margin-top:8px', text: '当選後にガイドラインをご確認いただけます。' }));
+    if (m.guidePdf || m.canPost) {
+      var body = el('div', { class: 'gbody', style: 'display:none' });
+      if (m.guidePdf) body.appendChild(el('button', { class: 'btn', style: 'margin:10px 0 0', text: 'ガイドライン（PDF）を開く ↗', onclick: function () { openUrl(m.guidePdf); } }));
+      if (m.guidePdf) body.appendChild(el('div', { class: 'hint', text: '投稿前に必ずガイドラインをご確認ください。' }));
+      if (m.canPost && !m.link) body.appendChild(el('button', { class: 'btn sub', style: 'margin:10px 0 0', text: '投稿URLを提出', onclick: function () { go('post'); } }));
+      var tg = el('button', { class: 'gtoggle', type: 'button', text: m.guidePdf ? 'ガイドラインを見る ▼' : '詳細を見る ▼' });
+      tg.addEventListener('click', function () { var open = body.style.display === 'none'; body.style.display = open ? '' : 'none'; tg.textContent = open ? '閉じる ▲' : (m.guidePdf ? 'ガイドラインを見る ▼' : '詳細を見る ▼'); });
+      kids.push(tg, body);
+    }
+    out.push(el('div', { class: 'card' + (m.active || m.canPost ? '' : ' done') }, kids));
   });
   out.push(el('button', { class: 'btn sub', text: '新しいキャンペーンに応募', onclick: function () { go('apply'); } }));
   render(out);
