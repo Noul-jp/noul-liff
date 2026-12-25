@@ -136,8 +136,8 @@ function openSheet(title, body, onAgree, agreeLabel) {
     agreeBtn.addEventListener('click', function () { close(); onAgree(); });
   }
 }
-function agreeSection(terms, campaign) {
-  var state = {}, wrap = el('div', { class: 'agree' }), chkBox = el('div');
+function agreeSection(terms, campaign, reuseT) {
+  var state = {}, wrap = el('div', { class: 'agree' }), chkBox = el('div'), reuseVal = '';
   wrap.appendChild(el('h3', { text: 'ご応募前に必ずご確認ください' }));
   (terms || []).forEach(function (t) {
     var key = t.title + '|' + t.version;
@@ -152,9 +152,23 @@ function agreeSection(terms, campaign) {
       wrap.appendChild(el('div', { class: 'trow' }, [el('span', { class: 'tt', text: t.title }), mark, btn]));
     }
   });
-  wrap.appendChild(chkBox);
+  var reuseBox = el('div');
+  wrap.appendChild(chkBox); wrap.appendChild(reuseBox);
+  function buildReuse(c) {
+    reuseBox.innerHTML = ''; reuseVal = ''; if (!reuseT || !c) return;
+    var body = c.paid ? reuseT.body.replace(/許可しない場合も、ご応募・ご参加いただけます。/, '') : reuseT.body, ctrl;
+    if (c.paid) {
+      var cb = el('input', { type: 'checkbox' }); cb.addEventListener('change', function () { reuseVal = cb.checked ? 'OK' : ''; });
+      ctrl = el('label', { class: 'check', style: 'margin-top:8px' }, [cb, el('span', { text: '上記の範囲での二次利用に同意します（有償キャンペーンの参加条件です）' })]);
+    } else {
+      var rb = function (val, label) { var i = el('input', { type: 'radio', name: 'reuse2', value: val }); i.addEventListener('change', function () { reuseVal = val; }); return el('label', null, [i, el('span', { text: label })]); };
+      ctrl = el('div', { class: 'radio', style: 'margin-top:8px' }, [rb('OK', '2次利用OK'), rb('NG', '2次利用NG')]);
+    }
+    reuseBox.appendChild(el('div', { class: 'trow', style: 'display:block' }, [el('div', { class: 'tt', text: reuseT.title }), el('div', { class: 'inlinebox', text: body }), ctrl]));
+  }
   var checksState = {};
   function setCampaign(c) {
+    buildReuse(c);
     chkBox.innerHTML = ''; checksState = {};
     var list = (c && c.checks) || []; if (!list.length) return;
     chkBox.appendChild(el('div', { class: 'tt', style: 'font-size:14px;font-weight:600;margin-top:12px', text: 'このキャンペーンの確認事項' }));
@@ -166,7 +180,9 @@ function agreeSection(terms, campaign) {
   setCampaign(campaign);
   return { node: wrap, setCampaign: setCampaign,
     missing: function () { var m = (terms || []).filter(function (t) { return !state[t.title + '|' + t.version]; }).map(function (t) { return t.title; });
-      if (Object.keys(checksState).length !== chkBox.querySelectorAll('input').length || Object.keys(checksState).some(function (k) { return !checksState[k]; })) m.push('このキャンペーンの確認事項'); return m; },
+      if (Object.keys(checksState).length !== chkBox.querySelectorAll('input').length || Object.keys(checksState).some(function (k) { return !checksState[k]; })) m.push('このキャンペーンの確認事項');
+      if (reuseT && reuseBox.firstChild && !reuseVal) m.push(reuseT.title); return m; },
+    reuse: function () { return reuseVal; },
     agreed: function () { return (terms || []).filter(function (t) { return state[t.title + '|' + t.version]; }).map(function (t) { return { title: t.title, version: t.version }; }); },
     checks: function () { return Object.keys(checksState).filter(function (k) { return checksState[k]; }); } };
 }
@@ -270,7 +286,7 @@ function draw() {
 }
 
 function pageApply() {
-  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null, blocked = DATA.block;
+  var p = DATA.profile || {}, list = DATA.campaigns || [], chosen = null, chosenPaid = false, blocked = DATA.block;
   var out = [el('h1', { text: 'キャンペーンに応募' }), el('p', { class: 'lead', text: '応募したいキャンペーンを1つ選び、アカウント情報を入力してください。追加のご案内がある場合は、LINEにてお知らせいたします。' })];
   if (blocked) out.push(el('div', { class: 'msg ng' }, [blocked.ja, el('br'), el('a', { href: '#', class: 'link', text: '→ マイページで確認する', onclick: function (e) { e.preventDefault(); go('mypage'); } })]));
   if (DATA.needAddress) out.push(el('div', { class: 'msg info' }, ['当選したキャンペーンがあります。', el('br'), el('a', { href: '#', class: 'link', text: '→ 住所を入力する', onclick: function (e) { e.preventDefault(); go('address'); } })]));
@@ -279,12 +295,12 @@ function pageApply() {
     var r = el('input', { type: 'radio', name: 'cp', value: c.id }); if (blocked) r.disabled = true;
     var card = el('label', { class: 'card pick' + (blocked ? ' dis' : '') }, [r, el('div', { style: 'flex:1;min-width:0' }, [prodBlock(c, [
       el('span', { class: 'tag dark', text: c.platform }), el('span', { class: 'tag', text: c.limited || '数量限定' })])])]);
-    r.addEventListener('change', function () { chosen = c.id; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); if (ag) ag.setCampaign(c); buildAcct(c.platform); });
+    r.addEventListener('change', function () { chosen = c.id; chosenPaid = !!c.paid; cards.forEach(function (x) { x.classList.remove('sel'); }); card.classList.add('sel'); if (ag) ag.setCampaign(c); buildAcct(c.platform); noteBox.style.display = c.paid ? '' : 'none'; });
     return card;
   });
   out = out.concat(cards);
   if (blocked) return render(out);
-  var ag = agreeSection(DATA.terms, null);
+  var ag = agreeSection(DATA.terms, null, DATA.reuse);
   var ig = null, plat = '', acctBox = el('div', null, [el('div', { class: 'msg info', text: 'キャンペーンを選択すると、SNSアカウントの入力欄が表示されます。' })]);
   function buildAcct(platform) {
     var k = pfKey(platform); if (k === plat) return; plat = k;
@@ -299,6 +315,9 @@ function pageApply() {
   }
   out.push(acctBox);
   out.push(field('メールアドレス', inp('email', 'email', p.email, 'example@mail.com'), '任意'));
+  var noteBox = field('ご質問・ご不明点', el('textarea', { id: 'note', rows: '4', maxlength: '1000', placeholder: 'キャンペーンについてご不明な点やご質問があれば、こちらにご記入ください。', style: 'width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:10px;padding:12px;font-size:16px;font-family:inherit' }), '任意');
+  noteBox.style.display = 'none';
+  out.push(noteBox);
   out.push(ag.node);
   var box = el('div'), btn = el('button', { class: 'btn', text: '応募する' });
   btn.addEventListener('click', async function () {
@@ -310,7 +329,7 @@ function pageApply() {
     var miss = ag.missing(); if (miss.length) return box.appendChild(msg('ng', '「' + miss.join('」「') + '」をご確認のうえ、同意してください。'));
     btn.disabled = true; btn.textContent = '送信中…';
     try {
-      var r = await api('신청', { campaignId: chosen, ig: st.username, verify: st.mode, snsName: v('snsName'), follower: v('follower'), email: v('email'), agreed: ag.agreed(), checks: ag.checks() });
+      var r = await api('신청', { campaignId: chosen, ig: st.username, verify: st.mode, snsName: v('snsName'), follower: v('follower'), email: v('email'), agreed: ag.agreed(), checks: ag.checks(), reuse: ag.reuse() || undefined, note: chosenPaid ? v('note') : '' });
       await reload();
       var res = [el('h1', { text: r.ok ? '応募を受け付けました' : 'ご応募いただけません' }), msg(r.ok ? 'ok' : 'ng', r.message || '')];
       if (r.next === 'address' || DATA.needAddress) res.push(el('button', { class: 'btn', text: '住所を入力する', onclick: function () { go('address'); } }));
@@ -368,10 +387,6 @@ function pageAddress() {
   out.push(field('住所', inp('addr', 'text', p.addr, '東京都〇〇区〇〇 1-2-3 〇〇マンション101', { autocomplete: 'street-address' }), '建物名・部屋番号まで'));
   out.push(field('電話番号', inp('tel', 'tel', p.tel, '09012345678', { autocomplete: 'tel' })));
   zbtn.addEventListener('click', function () { lookupZip(v('zip')); });
-  out.push(el('label', { class: 'f', text: '投稿の二次利用（ブランドの広告・SNSでの紹介）' }));
-  out.push(el('div', { class: 'radio' }, [
-    el('label', null, [el('input', { type: 'radio', name: 'reuse', value: 'OK', checked: 'checked' }), el('span', { text: 'OK' })]),
-    el('label', null, [el('input', { type: 'radio', name: 'reuse', value: 'NG' }), el('span', { text: 'NG' })])]));
   var consent = el('input', { type: 'checkbox', id: 'consent' });
   var pol = DATA.privacy ? el('a', { href: '#', class: 'link', text: '個人情報の取り扱い', onclick: function (e) { e.preventDefault(); openSheet(DATA.privacy.title, DATA.privacy.body, null); } })
     : DATA.privacyUrl ? el('a', { href: DATA.privacyUrl, class: 'link', target: '_blank', text: '個人情報の取り扱い' }) : '個人情報の取り扱い';
@@ -386,8 +401,7 @@ function pageAddress() {
     var zp = v('zip').replace(/\D/g, ''); zp = zp.slice(0, 3) + '-' + zp.slice(3);
     btn.disabled = true; btn.textContent = '送信中…';
     try {
-      var reuse = document.querySelector('input[name=reuse]:checked').value === 'OK';
-      var r = await api('주소', { name: v('name'), kana: v('kana'), zip: zp, addr: v('addr'), tel: v('tel'), reuse: reuse, consent: true });
+      var r = await api('주소', { name: v('name'), kana: v('kana'), zip: zp, addr: v('addr'), tel: v('tel'), consent: true });
       await reload();
       render([el('h1', { text: r.ok ? '送信しました' : '送信できませんでした' }), msg(r.ok ? 'ok' : 'ng', r.message || ''), el('button', { class: 'btn', text: 'マイページを見る', onclick: function () { go('mypage'); } })]);
     } catch (e) { btn.disabled = false; btn.textContent = '送信する'; box.appendChild(msg('ng', e.message || 'エラーが発生しました。')); }
